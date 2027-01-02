@@ -38,8 +38,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       MODE: ${{ inputs.mode }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      PUSH_URL: git@github.com:${{ github.repository }}.git
-      GIT_SSH_COMMAND: ssh -i /tmp/p3_deploy_key -o IdentitiesOnly=yes
     steps:
       # actions/checkout stops at the vendored gitlinks under .repos.
       - name: Checkout p3
@@ -97,6 +95,9 @@ jobs:
       - name: Merge
         id: merge
         shell: bash
+        env:
+          PUSH_URL: git@github.com:${{ github.repository }}.git
+          GIT_SSH_COMMAND: ssh -i /tmp/p3_deploy_key -o IdentitiesOnly=yes
         run: node p3/ci/sync.mjs prepare
 
       # The merged tree is third-party code from here on. Keep the write key away from it.
@@ -129,6 +130,8 @@ jobs:
         if: steps.merge.outputs.changed == 'true'
         shell: bash
         env:
+          PUSH_URL: git@github.com:${{ github.repository }}.git
+          GIT_SSH_COMMAND: ssh -i /tmp/p3_deploy_key -o IdentitiesOnly=yes
           TAG: ${{ steps.merge.outputs.tag }}
           RELEASE: ${{ steps.merge.outputs.release }}
         run: node p3/ci/sync.mjs publish
@@ -137,6 +140,8 @@ jobs:
         if: failure() && steps.check.outcome == 'failure' && steps.merge.outputs.merged == 'true'
         shell: bash
         env:
+          PUSH_URL: git@github.com:${{ github.repository }}.git
+          GIT_SSH_COMMAND: ssh -i /tmp/p3_deploy_key -o IdentitiesOnly=yes
           RELEASE: ${{ steps.merge.outputs.release }}
         run: node p3/ci/sync.mjs report
 

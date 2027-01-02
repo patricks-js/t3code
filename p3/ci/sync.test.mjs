@@ -75,6 +75,10 @@ function setup() {
           encoding: "utf8",
           env: {
             ...process.env,
+            // The workflow runs these tests with its own values set, and PUSH_URL is the real repository.
+            PUSH_URL: "origin",
+            MODE: "",
+            GITHUB_EVENT_NAME: "workflow_dispatch",
             UPSTREAM_URL: at("upstream"),
             TARGET_TAG: "v0.1.19",
             TARGET_IS_LATEST: "true",
