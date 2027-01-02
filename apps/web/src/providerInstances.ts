@@ -21,6 +21,7 @@ import {
   resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
+import { isP3ProviderInstancePickerVisible } from "./p3/providers/pickerVisibility";
 
 export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
 
@@ -71,7 +72,7 @@ export function isProviderInstancePickerReady(entry: ProviderInstanceEntry): boo
 }
 
 export function isProviderInstancePickerVisible(entry: ProviderInstanceEntry): boolean {
-  return entry.enabled;
+  return isP3ProviderInstancePickerVisible(entry);
 }
 
 export function deriveProviderInstanceEntries(
