@@ -1,4 +1,5 @@
 import type { ChatComposerProps } from "./ChatComposer";
+import { SLASH_MENU_BACK_ID } from "../../p3/chat/slashMenu.logic";
 import { type ComposerCommandItem } from "./ComposerCommandMenu";
 import {
   type ComposerDispatchMode,
@@ -288,7 +289,9 @@ export function composerCommandKeyHandler(input: {
         (submissionIntent === "foreground" && !event.metaKey && !event.ctrlKey))
     ) {
       const currentItems = composerMenuItemsRef.current;
-      const selectedItem = activeComposerMenuItemRef.current ?? currentItems[0];
+      const selectedItem =
+        activeComposerMenuItemRef.current ??
+        currentItems.find((item) => item.id !== SLASH_MENU_BACK_ID);
       if (
         (key === "ArrowDown" || key === "ArrowUp") &&
         currentItems.length > 0 &&
@@ -297,6 +300,16 @@ export function composerCommandKeyHandler(input: {
         !event.ctrlKey
       ) {
         nudgeComposerMenuHighlight(key);
+        return true;
+      }
+      if (
+        key === "Enter" &&
+        trigger?.kind === "slash-command" &&
+        trigger.query.trim() === "" &&
+        promptRef.current.trim() === "/" &&
+        !activeComposerMenuItemRef.current &&
+        currentItems.length > 0
+      ) {
         return true;
       }
       if ((key === "Enter" || key === "Tab") && selectedItem) {

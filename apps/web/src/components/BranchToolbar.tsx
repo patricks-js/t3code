@@ -58,6 +58,7 @@ import {
   resolvePreviousWorktreeSeed,
   shouldShowEnvironmentIndicator,
 } from "./BranchToolbar.logic";
+import { useDisplayedWorktree } from "../p3/chat/worktreeTracking";
 import {
   BranchToolbarBranchSelector,
   type BranchToolbarBranchSelectorHandle,
@@ -774,7 +775,8 @@ export const BranchToolbar = memo(function BranchToolbar({
   // The composer retains resolved thread details while bootstrap cleanup can remove its shell.
   const activeProjectRef = scopeProjectRef(environmentId, projectId);
   const activeProject = useProject(activeProjectRef);
-  const activeWorktreePath = forceNewWorktree ? null : worktreePath;
+  const displayedWorktree = useDisplayedWorktree(threadRef);
+  const activeWorktreePath = forceNewWorktree ? null : (worktreePath ?? displayedWorktree);
   const effectiveEnvMode = forceNewWorktree ? "worktree" : envMode;
   const envModeLocked = envLocked || (isServerThread && activeWorktreePath !== null);
 

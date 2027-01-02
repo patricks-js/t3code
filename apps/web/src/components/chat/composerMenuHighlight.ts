@@ -1,8 +1,11 @@
+export { nextSlashMenuIndex as nextComposerMenuIndex } from "../../p3/chat/slashMenu.logic";
+
 export function resolveComposerMenuActiveItemId(input: {
   items: ReadonlyArray<{ id: string }>;
   highlightedItemId: string | null;
   currentSearchKey: string | null;
   highlightedSearchKey: string | null;
+  selectsFirst?: boolean;
 }): string | null {
   if (input.items.length === 0) {
     return null;
@@ -16,5 +19,5 @@ export function resolveComposerMenuActiveItemId(input: {
     return input.highlightedItemId;
   }
 
-  return input.items[0]?.id ?? null;
+  return (input.selectsFirst ?? true) ? (input.items[0]?.id ?? null) : null;
 }

@@ -5,6 +5,7 @@ import {
   resolveActiveComposerTrigger,
 } from "@t3tools/client-runtime/composer-editor/trigger-continuation";
 import type { ComposerTrigger } from "../../composer-logic";
+import { withoutDollarTrigger } from "../../p3/chat/slashMenu.logic";
 
 const isSameTrigger = (a: ComposerTrigger | null, b: ComposerTrigger | null) =>
   a !== null && b !== null && a.kind === b.kind && a.rangeStart === b.rangeStart;
@@ -44,16 +45,19 @@ export function useComposerTriggerState(initialTrigger: () => ComposerTrigger | 
     applyEditCandidate(
       suppressed
         ? null
-        : continueComposerTrigger({
-            previous:
-              previous !== null
-                ? { ...previous, trigger: active }
-                : active !== null
-                  ? { text: null, cursor: active.rangeEnd, trigger: active }
-                  : null,
+        : withoutDollarTrigger(
+            continueComposerTrigger({
+              previous:
+                previous !== null
+                  ? { ...previous, trigger: active }
+                  : active !== null
+                    ? { text: null, cursor: active.rangeEnd, trigger: active }
+                    : null,
+              text,
+              cursor,
+            }),
             text,
-            cursor,
-          }),
+          ),
     );
   };
 

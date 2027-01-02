@@ -1,0 +1,23 @@
+/* Compact `/` menu dividers between groups and under a section's back row. */
+[data-menu-group] + [data-menu-group] {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.25rem;
+}
+
+[data-menu-section="back"] {
+  margin-bottom: 0.5625rem;
+
+  &::after {
+    position: absolute;
+    inset: auto 0.5rem -0.3125rem;
+    height: 1px;
+    background: var(--border);
+    content: "";
+  }
+}
+
+[data-menu-section] {
+  position: relative;
+  color: var(--muted-foreground);
+}

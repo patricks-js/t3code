@@ -12,6 +12,8 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
 import type { ServerProviderSkill, ServerProviderSlashCommand } from "@t3tools/contracts/server";
 import {
   BlocksIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   FolderIcon,
   MessagesSquareIcon,
   PackageIcon,
@@ -34,12 +36,18 @@ import { type ComposerSlashCommand, type ComposerTriggerKind } from "../../compo
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
-import { Command, CommandGroup, CommandItem, CommandList } from "../ui/command";
+import { Command, CommandGroup, CommandGroupLabel, CommandItem, CommandList } from "../ui/command";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ComposerBanner } from "./ComposerBanner";
+import { SlashMenuLabel } from "../../p3/chat/SlashMenuLabel";
+import {
+  SLASH_MENU_BACK_ID,
+  type SlashMenuGroup,
+  type SlashMenuSection,
+} from "../../p3/chat/slashMenu.logic";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 
 export type ComposerCommandItem =
@@ -64,6 +72,13 @@ export type ComposerCommandItem =
       type: "provider-slash-command";
       provider: ProviderDriverKind;
       command: ServerProviderSlashCommand;
+      label: string;
+      description: string;
+    }
+  | {
+      id: string;
+      type: "menu-section";
+      section: SlashMenuSection | null;
       label: string;
       description: string;
     }
@@ -123,6 +138,8 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   listId: string;
   composerFormRef: RefObject<HTMLFormElement | null>;
   items: ComposerCommandItem[];
+  slashGroups?: ReadonlyArray<SlashMenuGroup>;
+  query?: string;
   resolvedTheme: "light" | "dark";
   isLoading: boolean;
   triggerKind: ComposerTriggerKind | null;
@@ -134,6 +151,9 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const floating = props.triggerKind === "slash-command";
+  const groups =
+    floating && props.slashGroups ? props.slashGroups : [{ title: null, items: props.items }];
   const listRef = useRef<HTMLDivElement>(null);
   const highlightScrollTopRef = useRef<number | null>(null);
   const pointerHighlightedItemIdRef = useRef<string | null>(null);
@@ -238,6 +258,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     >
       <ComposerBanner.Surface
         ref={listRef}
+        detached={floating}
         className="flex min-h-0 w-full flex-col overflow-hidden pb-(--chat-composer-attachment-overlap) **:data-[slot=scroll-area-scrollbar]:data-[orientation=vertical]:my-4"
         data-composer-command-drawer="true"
         onScrollCapture={(event) => {
@@ -253,32 +274,37 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       >
         {props.items.length > 0 ? (
           <CommandList
+            key={props.items[0]?.id === SLASH_MENU_BACK_ID ? props.items[0].label : "menu"}
             id={props.listId}
             aria-label={
               props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined
             }
-            className="min-h-0 scroll-pb-6"
-            scrollAreaClassName="max-h-72"
+            className={cn("min-h-0", !floating && "scroll-pb-6")}
+            scrollAreaClassName={floating ? "max-h-104" : "max-h-72"}
           >
-            <CommandGroup>
-              {props.items.map((item) => (
-                <ComposerCommandMenuItem
-                  key={item.id}
-                  optionId={composerSuggestionOptionId(props.listId, item.id)}
-                  item={item}
-                  triggerKind={props.triggerKind}
-                  resolvedTheme={props.resolvedTheme}
-                  isActive={props.activeItemId === item.id}
-                  descriptionDismissed={props.activeItemId === item.id && descriptionDismissed}
-                  onDescriptionDismissedChange={setDescriptionDismissed}
-                  onPointerHighlight={onPointerHighlight}
-                  onSelect={props.onSelect}
-                />
-              ))}
-            </CommandGroup>
+            {groups.map((group) => (
+              <CommandGroup key={group.title ?? "items"} data-menu-group={group.title}>
+                {group.title === null ? null : <CommandGroupLabel>{group.title}</CommandGroupLabel>}
+                {group.items.map((item) => (
+                  <ComposerCommandMenuItem
+                    key={item.id}
+                    optionId={composerSuggestionOptionId(props.listId, item.id)}
+                    item={item}
+                    triggerKind={props.triggerKind}
+                    query={props.query ?? ""}
+                    resolvedTheme={props.resolvedTheme}
+                    isActive={props.activeItemId === item.id}
+                    descriptionDismissed={props.activeItemId === item.id && descriptionDismissed}
+                    onDescriptionDismissedChange={setDescriptionDismissed}
+                    onPointerHighlight={onPointerHighlight}
+                    onSelect={props.onSelect}
+                  />
+                ))}
+              </CommandGroup>
+            ))}
           </CommandList>
         ) : (
-          <div className="px-5 pt-3.5 pb-7">
+          <div className={cn("px-5 pt-3.5", floating ? "pb-3.5" : "pb-7")}>
             <p className="text-secondary-label text-xs">
               {props.isLoading
                 ? props.triggerKind === "skill" || props.triggerKind === "slash-command"
@@ -304,6 +330,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   optionId: string;
   item: ComposerCommandItem;
   triggerKind: ComposerTriggerKind | null;
+  query: string;
   resolvedTheme: "light" | "dark";
   isActive: boolean;
   descriptionDismissed: boolean;
@@ -314,8 +341,6 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   const m = useMessages();
   const skillSourceKind =
     props.item.type === "skill" ? resolveProviderSkillSourceKind(props.item.skill) : null;
-  const isSlashSkill =
-    props.triggerKind === "slash-command" && props.item.type === "skill" ? props.item.skill : null;
   const pullRequestPresentation =
     props.item.type === "pull-request" ? resolvePullRequestState(props.item.pullRequest, m) : null;
   const descriptionRef = useRef<HTMLSpanElement>(null);
@@ -355,7 +380,11 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       onClick={() => {
         props.onSelect(props.item);
       }}
+      data-menu-section={props.item.type === "menu-section" ? (props.item.section ?? "back") : null}
     >
+      {props.item.id === SLASH_MENU_BACK_ID ? (
+        <ChevronLeftIcon aria-hidden="true" className="-ms-1 size-3.5 shrink-0" />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -390,41 +419,50 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           className={cn("size-4 shrink-0", pullRequestPresentation.toneClassName)}
         />
       ) : null}
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="min-w-0 max-w-[45%] shrink-0 truncate font-sans text-xs font-medium">
-          {isSlashSkill ? (
-            <>
-              <span className="text-secondary-label">/skill:</span>
-              {formatProviderSkillDisplayName(isSlashSkill)}
-            </>
-          ) : (
-            props.item.label
-          )}
+      {props.triggerKind === "slash-command" ? (
+        <SlashMenuLabel
+          name={
+            props.item.type === "skill"
+              ? formatProviderSkillDisplayName(props.item.skill)
+              : props.item.label.replace(/^\//u, "")
+          }
+          query={props.query}
+          description={props.item.description}
+          showsDescription={props.isActive && !props.descriptionDismissed}
+        />
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="min-w-0 max-w-[45%] shrink-0 truncate font-sans text-xs font-medium">
+            {props.item.label}
+          </span>
+          <Tooltip open={descriptionTruncated && !props.descriptionDismissed}>
+            <TooltipTrigger
+              tabIndex={-1}
+              render={
+                <span
+                  ref={descriptionRef}
+                  dir={props.item.type === "path" ? "ltr" : "auto"}
+                  className="min-w-0 flex-1 truncate text-left text-secondary-label text-xs"
+                />
+              }
+            >
+              {props.item.description}
+            </TooltipTrigger>
+            <TooltipPopup dir={props.item.type === "path" ? "ltr" : undefined}>
+              {props.item.description}
+            </TooltipPopup>
+          </Tooltip>
+          {skillSourceKind ? (
+            <SkillSourceBadge
+              kind={skillSourceKind}
+              showSkillSuffix={props.triggerKind === "skill"}
+            />
+          ) : null}
         </span>
-        <Tooltip open={descriptionTruncated && !props.descriptionDismissed}>
-          <TooltipTrigger
-            tabIndex={-1}
-            render={
-              <span
-                ref={descriptionRef}
-                dir={props.item.type === "path" ? "ltr" : "auto"}
-                className="min-w-0 flex-1 truncate text-left text-secondary-label text-xs"
-              />
-            }
-          >
-            {props.item.description}
-          </TooltipTrigger>
-          <TooltipPopup dir={props.item.type === "path" ? "ltr" : undefined}>
-            {props.item.description}
-          </TooltipPopup>
-        </Tooltip>
-        {skillSourceKind ? (
-          <SkillSourceBadge
-            kind={skillSourceKind}
-            showSkillSuffix={props.triggerKind === "skill"}
-          />
-        ) : null}
-      </span>
+      )}
+      {props.item.type === "menu-section" && props.item.section !== null ? (
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-secondary-label" />
+      ) : null}
     </CommandItem>
   );
 });

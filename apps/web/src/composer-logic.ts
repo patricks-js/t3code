@@ -22,11 +22,17 @@ import {
   type ShortcutMatchContext,
 } from "./keybindings";
 
+import { withoutDollarTrigger } from "./p3/chat/slashMenu.logic";
+
 export {
   detectComposerTrigger,
   type ComposerTrigger,
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
+
+export function detectMenuTrigger(text: string, cursor: number): ComposerTrigger | null {
+  return withoutDollarTrigger(detectComposerTrigger(text, cursor), text);
+}
 export type ComposerSlashCommand =
   | "model"
   | "secret"
@@ -286,7 +292,7 @@ export function composerStateAtPromptEnd(
   const cursor = collapseExpandedComposerCursor(text, text.length, literalText);
   return {
     cursor,
-    trigger: literalText ? null : detectComposerTrigger(text, text.length),
+    trigger: literalText ? null : detectMenuTrigger(text, text.length),
   };
 }
 

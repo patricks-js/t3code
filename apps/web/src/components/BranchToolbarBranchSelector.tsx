@@ -76,6 +76,7 @@ import {
   shouldIncludeBranchPickerItem,
   toBranchActionErrorMessage,
 } from "./BranchToolbar.logic";
+import { stopWorktreeTracking, useDisplayedWorktree } from "../p3/chat/worktreeTracking";
 import {
   ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
@@ -187,10 +188,11 @@ export function BranchToolbarBranchSelector({
     activeThreadBranchOverride !== undefined
       ? activeThreadBranchOverride
       : (serverThread?.branch ?? draftThread?.branch ?? null);
+  const displayedWorktree = useDisplayedWorktree(threadRef);
   const activeWorktreePath = forceNewWorktree
     ? null
     : serverThread
-      ? serverThread.worktreePath
+      ? (serverThread.worktreePath ?? displayedWorktree)
       : (draftThread?.worktreePath ?? null);
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const branchCwd = activeWorktreePath ?? activeProjectCwd;
@@ -341,7 +343,9 @@ export function BranchToolbarBranchSelector({
     activeProjectCwd !== null &&
     isWorktreeChangeBlocked({
       runtime: serverSession,
-      currentWorktreePath: serverThread ? serverThread.worktreePath : activeWorktreePath,
+      currentWorktreePath: serverThread
+        ? (serverThread.worktreePath ?? displayedWorktree)
+        : activeWorktreePath,
       nextWorktreePath: isSelectingWorktreeBase
         ? null
         : resolveBranchSelectionTarget({
@@ -585,6 +589,7 @@ export function BranchToolbarBranchSelector({
       })
     )
       return;
+    if (hasServerThread) stopWorktreeTracking(threadRef);
 
     if (
       selectionTarget.reuseExistingWorktree &&
