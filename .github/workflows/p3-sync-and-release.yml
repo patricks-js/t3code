@@ -1,0 +1,146 @@
+name: P3 sync and release
+
+# Brings T3 Code's newest stable release into `p3` and tags the result, which starts P3 release.
+# `p3` and the tag move only after a clean merge and green checks. Anything else leaves a
+# `p3-sync/vX.Y.Z` branch, which the app shows as a conflict. See p3/README.md.
+on:
+  # GitHub does not deliver another repository's release events, so poll for them.
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        default: sync_and_release
+        options:
+          - sync_and_release
+          - sync_only
+          - release_fork
+      upstream_tag:
+        description: "T3 Code tag to merge. Defaults to the latest stable release."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p3-sync-and-release
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge, check and tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODE: ${{ inputs.mode }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PUSH_URL: git@github.com:${{ github.repository }}.git
+      GIT_SSH_COMMAND: ssh -i /tmp/p3_deploy_key -o IdentitiesOnly=yes
+    steps:
+      # actions/checkout stops at the vendored gitlinks under .repos.
+      - name: Checkout p3
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet --initial-branch=p3 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --quiet --no-tags --filter=blob:none origin \
+            +refs/heads/p3:refs/remotes/origin/p3 +refs/heads/main:refs/remotes/origin/main
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --quiet -B p3 origin/p3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Choose the T3 Code release
+        id: target
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.upstream_tag }}
+        run: |
+          set -euo pipefail
+          # releases/latest leaves out nightlies, previews and drafts.
+          latest="$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)"
+          tag="${INPUT_TAG:-$latest}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Use a stable T3 Code tag like v0.1.18."
+            exit 1
+          fi
+          echo "TARGET_TAG=$tag" >> "$GITHUB_ENV"
+          echo "TARGET_IS_LATEST=$([[ "$tag" == "$latest" ]] && echo true || echo false)" >> "$GITHUB_ENV"
+
+      # GITHUB_TOKEN cannot push .github/workflows, and a tag it pushes starts no workflow.
+      - name: Prepare the deploy key
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.P3_SYNC_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEPLOY_KEY" ]]; then
+            echo "::error::The P3_SYNC_DEPLOY_KEY secret is missing."
+            exit 1
+          fi
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > /tmp/p3_deploy_key)
+          install -m 700 -d ~/.ssh
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+
+      - name: Setup Node
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install: "false"
+
+      - name: Merge
+        id: merge
+        shell: bash
+        run: node p3/ci/sync.mjs prepare
+
+      # The merged tree is third-party code from here on. Keep the write key away from it.
+      - name: Put the deploy key away
+        if: always()
+        shell: bash
+        run: rm -f /tmp/p3_deploy_key
+
+      - name: Install dependencies
+        if: steps.merge.outputs.changed == 'true'
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Check
+        id: check
+        if: steps.merge.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node p3/verify.mjs --full
+          vp run --filter @t3tools/web build
+
+      - name: Take the deploy key out again
+        if: always() && steps.merge.outputs.changed == 'true' && steps.check.outcome != 'skipped'
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.P3_SYNC_DEPLOY_KEY }}
+        run: (umask 077 && printf '%s\n' "$DEPLOY_KEY" > /tmp/p3_deploy_key)
+
+      - name: Publish
+        if: steps.merge.outputs.changed == 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.merge.outputs.tag }}
+          RELEASE: ${{ steps.merge.outputs.release }}
+        run: node p3/ci/sync.mjs publish
+
+      - name: Report failed checks
+        if: failure() && steps.check.outcome == 'failure' && steps.merge.outputs.merged == 'true'
+        shell: bash
+        env:
+          RELEASE: ${{ steps.merge.outputs.release }}
+        run: node p3/ci/sync.mjs report
+
+      - name: Remove the deploy key
+        if: always()
+        shell: bash
+        run: rm -f /tmp/p3_deploy_key

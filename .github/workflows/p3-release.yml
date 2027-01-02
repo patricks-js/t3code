@@ -1,0 +1,161 @@
+name: P3 release
+
+# Builds P3 Code for Linux. A tag like v0.1.18-p3.2 (T3 Code's version, then this fork's revision)
+# becomes a GitHub release, which installed copies update from.
+on:
+  push:
+    tags:
+      - "v*-p3.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p3-release
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    name: Build Linux AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+-p3\.[0-9]+)$ ]]; then
+            echo "::error::Use a tag like v0.1.18-p3.2."
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+      # actions/checkout stops at the vendored gitlinks under .repos.
+      - name: Checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --quiet --no-tags --depth=1 origin "$GITHUB_REF"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --quiet --detach FETCH_HEAD
+
+      - name: Install Linux build packages
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick patchelf xvfb
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+
+      - name: Check customizations
+        run: node p3/verify.mjs --markers
+
+      # The public identifiers official builds carry, so T3 Connect keeps working.
+      - name: Enable T3 Connect
+        run: cp .env.example .env
+
+      - name: Align package versions
+        run: node scripts/update-release-package-versions.ts "${{ steps.version.outputs.version }}"
+
+      - name: Build AppImage
+        shell: bash
+        env:
+          T3CODE_DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
+        run: |
+          vp run dist:desktop:artifact \
+            --platform linux --target AppImage --arch x64 \
+            --build-version "${{ steps.version.outputs.version }}" --verbose
+
+      - name: Launch check
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The updater replaces the installed file in place only under this versionless name.
+          appimage="$GITHUB_WORKSPACE/release/P3-Code-x86_64.AppImage"
+          grep -qx "version: ${{ steps.version.outputs.version }}" release/latest-linux.yml
+          grep -q "P3-Code-x86_64.AppImage" release/latest-linux.yml
+          chmod +x "$appimage"
+          (cd "$RUNNER_TEMP" && "$appimage" --appimage-extract >/dev/null)
+          feed="$RUNNER_TEMP/squashfs-root/resources/app-update.yml"
+          grep -qx "owner: ${{ github.repository_owner }}" "$feed"
+          grep -qx "repo: ${{ github.event.repository.name }}" "$feed"
+          xvfb-run -a node scripts/smoke-desktop-app.ts \
+            --artifacts-dir "$RUNNER_TEMP/desktop-launch-check" \
+            --executable "$RUNNER_TEMP/squashfs-root/p3code"
+
+      - name: Upload launch check
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-launch-check
+          path: ${{ runner.temp }}/desktop-launch-check
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x64
+          path: |
+            release/P3-Code-x86_64.AppImage
+            release/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    name: Publish release
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout history
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --quiet --no-tags --filter=blob:none origin "$GITHUB_REF"
+          git sparse-checkout set --no-cone '/p3/' '/packages/shared/src/p3/' '/.github/' '/package.json' '/pnpm-workspace.yaml'
+          git checkout --quiet --detach FETCH_HEAD
+
+      - name: Setup Node
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install: "false"
+
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-x64
+          path: release
+
+      # The updater follows the latest release, so this one cannot be a prerelease.
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node p3/ci/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --title "P3 Code ${{ needs.linux.outputs.version }}" \
+            --notes-file "$RUNNER_TEMP/notes.md"
