@@ -1,2 +1,5 @@
 /* This fork's global styles, loaded after index.css by p3/vite-plugin.ts.
    Target the app's data-* attributes, never an element's position in the tree. */
+@import "./sidebar/sidebar.css";
+@import "./chat/slashMenu.css";
+@import "./chat/compactComposer.css";

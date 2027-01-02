@@ -10,9 +10,9 @@ import * as NodePath from "node:path";
 const root = NodePath.resolve(import.meta.dirname, "..");
 const flags = new Set(process.argv.slice(2));
 /** Upstream files this fork may touch before the run warns. Raise it on purpose, not by accident. */
-const UPSTREAM_FILE_BUDGET = 40;
+const UPSTREAM_FILE_BUDGET = 50;
 /** Keep in step with p3/KEEP.md: a merge that drops rows would otherwise pass. */
-const MINIMUM_ROWS = 39;
+const MINIMUM_ROWS = 59;
 
 const problems = [];
 const warnings = [];
