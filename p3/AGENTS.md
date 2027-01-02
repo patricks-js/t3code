@@ -32,7 +32,7 @@ inline. Names and ids that set the app apart live in `packages/shared/src/p3/ide
   in `userdata/p3/p3.sqlite`, through `P3Database` and `apps/server/src/p3/persistence/Migrations.ts`.
   Small files the user can edit go beside it through `guardedStateFile.ts`.
 - **No edits in `apps/*/src/i18n/translations/`.** Put texts in code under `apps/web/src/p3/`, run
-  `vp run i18n:generate` in `apps/web`, and translate `apps/web/src/p3/i18n/translations/`. Ours win over
+  `vp run p3:i18n:generate` in `apps/web`, and translate `apps/web/src/p3/i18n/translations/`. Ours win over
   the official texts, so they can also reword one.
 - **RPC methods start with `p3.`**, and each one has a scope and a telemetry entry.
 - **CSS targets `data-*` attributes**, never an element's position. Our elements carry `data-p3`.

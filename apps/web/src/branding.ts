@@ -1,10 +1,10 @@
 import type { DesktopAppBranding } from "@t3tools/contracts/ipc";
-import { P3_APP_NAME } from "@t3tools/shared/p3/identity";
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,
   resolveWebAppStageLabel,
 } from "./branding.logic";
+import { P3_APP_NAME } from "@t3tools/shared/p3/identity";
 
 function readInjectedDesktopAppBranding(): DesktopAppBranding | null {
   if (typeof window === "undefined") {
