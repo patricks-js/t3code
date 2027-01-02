@@ -19,6 +19,7 @@ import {
   SshReadinessError,
 } from "@t3tools/ssh/errors";
 import * as SshTunnel from "@t3tools/ssh/tunnel";
+import { upstreamVersionOf } from "@t3tools/shared/p3/version";
 import * as Context from "effect/Context";
 import type * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -96,7 +97,7 @@ export const resolveDesktopSshCliRunner = (
   }
   const releaseBaseUrl = env[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined;
   return {
-    archiveVersion: environment.appVersion,
+    archiveVersion: upstreamVersionOf(environment.appVersion),
     ...(releaseBaseUrl === undefined ? {} : { releaseBaseUrl }),
   };
 };
