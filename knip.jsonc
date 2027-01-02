@@ -120,6 +120,7 @@
         // p3/vite-plugin.ts swaps these in by path.
         "src/p3/p3.css!",
         "src/p3/brand/*.tsx!",
+        "src/p3/icons/interfaceIcons.ts!",
         "src/components/wrapped/mobileWrappedEntry.tsx!",
         "src/components/wrapped/mobileWrappedUtilsShim.ts!",
         "scripts/warm-dep-cache.ts",

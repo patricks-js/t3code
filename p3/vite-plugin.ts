@@ -7,6 +7,11 @@ import { P3_APP_NAME } from "../packages/shared/src/p3/identity";
 
 const webSource = NodePath.resolve(import.meta.dirname, "../apps/web/src");
 const ENTRY = NodePath.join(webSource, "main.tsx");
+const INTERFACE_ICONS = NodePath.join(webSource, "p3/icons/interfaceIcons.ts");
+const LUCIDE_BYPASS_IMPORTERS = new Set([
+  INTERFACE_ICONS,
+  NodePath.join(webSource, "lib/lucideIconByName.ts"),
+]);
 
 /**
  * Whole modules this fork replaces, as `[upstream module, ours]` relative to apps/web/src. Ours must
@@ -34,11 +39,22 @@ export function p3VitePlugin(): Plugin {
     enforce: "pre",
     config: () => ({ resolve: { alias: { ...PACKAGE_ALIASES } } }),
     async resolveId(source, importer, options) {
+      if (importer === undefined) return null;
+      const cleanImporter = NodePath.resolve(importer.split("?")[0] ?? importer);
+      if (source === "lucide-react") {
+        if (
+          !cleanImporter.startsWith(`${webSource}${NodePath.sep}`) ||
+          LUCIDE_BYPASS_IMPORTERS.has(cleanImporter)
+        ) {
+          return null;
+        }
+        return INTERFACE_ICONS;
+      }
       const name = NodePath.basename(source).replace(/\.tsx?$/, "");
-      if (importer === undefined || !overriddenNames.has(name)) return null;
+      if (!overriddenNames.has(name)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
       const ours = resolved === null ? undefined : overrides.get(resolved.id);
-      return ours === undefined || importer === ours ? null : ours;
+      return ours === undefined || cleanImporter === ours ? null : ours;
     },
     transform(code, id) {
       // At the end, so it loads after index.css and wins over it.
