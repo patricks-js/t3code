@@ -1,0 +1,63 @@
+{
+  "f56d64ec3c3c7d37": "P3 Code wird gebaut …",
+  "aa87a01461fbb003": [
+    "Konflikt beim Zusammenführen von T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "61995ed97d1654fd": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " hat die Prüfungen nicht bestanden"
+  ],
+  "27a93d3b9f5608ce": "Deine Version bleibt unverändert, bis das gelöst ist.",
+  "a21af79905fd3afa": "In einem Chat lösen",
+  "f5f27d925af48956": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ist da"
+  ],
+  "6715f9cadda0d995": "Synchronisieren und veröffentlichen",
+  "c3b483da3d1794db": "Auf GitHub ansehen",
+  "98221e86b713e652": "Wird geprüft …",
+  "b35ee547f8610aaa": "GitHub baut eine neue Version. Die App bietet sie an, sobald sie fertig ist.",
+  "6d35c8849b8245b0": "Der letzte Lauf auf GitHub ist fehlgeschlagen.",
+  "c88b451ba3af77f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Commit ist noch in keiner Version enthalten."],
+        "other": [["count"], " Commits sind noch in keiner Version enthalten."]
+      }
+    ]
+  ],
+  "0508d49eb1afdaca": "Alle Commits sind in der neuesten Version enthalten.",
+  "8880909fa8fea0b0": "P3-Code-Versionen",
+  "c5453c3451672a33": [["tag"], " veröffentlichen"],
+  "9ec433045537acfc": "Erneut prüfen",
+  "5f486733d777212a": "GitHub hat die Anfrage nicht angenommen.",
+  "86514f7d294c43d9": "Die Veröffentlichung konnte nicht gestartet werden",
+  "ad57edb592d1e590": "Die Versionen konnten nicht geprüft werden",
+  "5363935dbd85dada": "P3 Code ist nicht unter deinen Projekten",
+  "642742482afd93fb": "Füge deinen Checkout des Repositorys als Projekt hinzu und versuche es erneut.",
+  "d870012e96aa8c62": [
+    "Führe T3 Code ",
+    ["tag"],
+    " in diesen Fork zusammen. Erstelle einen Worktree von `origin/p3` und führe dann `git fetch upstream refs/tags/",
+    ["tag"],
+    ":refs/tags/",
+    ["tag"],
+    "` und `git merge --no-ff ",
+    ["tag"],
+    "` aus. Lies `p3/KEEP.md`, bevor du einen Konflikt löst, damit keine Anpassung dieses Forks verloren geht. Führe zum Schluss `node p3/verify.mjs --full` aus und zeige mir eine Zusammenfassung der gelösten Konflikte. Pushe nichts, bevor ich es geprüft habe."
+  ]
+}

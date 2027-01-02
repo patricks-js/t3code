@@ -60,6 +60,8 @@
       "entry": [
         "src/bin.ts!",
         "src/claude-history-worker.ts!",
+        // Kept for features of this fork that save files. None does yet.
+        "src/p3/persistence/guardedStateFile.ts!",
         // The server reads these scripts as text and embeds them in the CLI bundle.
         "src/**/*.raw.{js,mjs,cjs}!",
         "scripts/cli.ts",
@@ -115,6 +117,9 @@
       // fixtures run under node.
       "entry": [
         "src/epubPreviewMain.tsx!",
+        // p3/vite-plugin.ts swaps these in by path.
+        "src/p3/p3.css!",
+        "src/p3/brand/*.tsx!",
         "src/components/wrapped/mobileWrappedEntry.tsx!",
         "src/components/wrapped/mobileWrappedUtilsShim.ts!",
         "scripts/warm-dep-cache.ts",

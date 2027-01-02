@@ -25,6 +25,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { P3ReleaseBanner } from "../../p3/release/P3ReleaseBanner";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -379,6 +380,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
+        <P3ReleaseBanner />
       </div>
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />

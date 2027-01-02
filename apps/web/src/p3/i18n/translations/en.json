@@ -1,0 +1,63 @@
+{
+  "f56d64ec3c3c7d37": "Building P3 Code…",
+  "aa87a01461fbb003": [
+    "Conflict merging T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "61995ed97d1654fd": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " failed the checks"
+  ],
+  "27a93d3b9f5608ce": "Your version stays as it is until this is solved.",
+  "a21af79905fd3afa": "Solve in a chat",
+  "f5f27d925af48956": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is out"
+  ],
+  "6715f9cadda0d995": "Sync and release",
+  "c3b483da3d1794db": "View on GitHub",
+  "98221e86b713e652": "Checking…",
+  "b35ee547f8610aaa": "GitHub is building a new version. The app offers it when it is ready.",
+  "6d35c8849b8245b0": "The last run on GitHub failed.",
+  "c88b451ba3af77f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit is not in a release yet."],
+        "other": [["count"], " commits are not in a release yet."]
+      }
+    ]
+  ],
+  "0508d49eb1afdaca": "Every commit is in the latest release.",
+  "8880909fa8fea0b0": "P3 Code releases",
+  "c5453c3451672a33": ["Publish ", ["tag"]],
+  "9ec433045537acfc": "Check again",
+  "5f486733d777212a": "GitHub did not accept the request.",
+  "86514f7d294c43d9": "Could not start the release",
+  "ad57edb592d1e590": "Could not check for releases",
+  "5363935dbd85dada": "P3 Code is not among your projects",
+  "642742482afd93fb": "Add your checkout of its repository as a project, then try again.",
+  "d870012e96aa8c62": [
+    "Merge T3 Code ",
+    ["tag"],
+    " into this fork. Create a worktree from `origin/p3`, then run `git fetch upstream refs/tags/",
+    ["tag"],
+    ":refs/tags/",
+    ["tag"],
+    "` and `git merge --no-ff ",
+    ["tag"],
+    "`. Read `p3/KEEP.md` before you resolve any conflict, so that none of this fork's customizations are lost. When you finish, run `node p3/verify.mjs --full` and show me a summary of the conflicts you resolved. Do not push until I have reviewed it."
+  ]
+}

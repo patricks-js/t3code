@@ -1,0 +1,63 @@
+{
+  "f56d64ec3c3c7d37": "Bygger P3 Code…",
+  "aa87a01461fbb003": [
+    "Konflikt vid sammanslagning av T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "61995ed97d1654fd": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " klarade inte kontrollerna"
+  ],
+  "27a93d3b9f5608ce": "Din version förblir som den är tills detta är löst.",
+  "a21af79905fd3afa": "Lös i en chatt",
+  "f5f27d925af48956": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " är här"
+  ],
+  "6715f9cadda0d995": "Synka och släpp",
+  "c3b483da3d1794db": "Visa på GitHub",
+  "98221e86b713e652": "Kontrollerar…",
+  "b35ee547f8610aaa": "GitHub bygger en ny version. Appen erbjuder den när den är klar.",
+  "6d35c8849b8245b0": "Den senaste körningen på GitHub misslyckades.",
+  "c88b451ba3af77f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit finns ännu inte i någon version."],
+        "other": [["count"], " commits finns ännu inte i någon version."]
+      }
+    ]
+  ],
+  "0508d49eb1afdaca": "Alla commits finns i den senaste versionen.",
+  "8880909fa8fea0b0": "P3 Code-versioner",
+  "c5453c3451672a33": ["Publicera ", ["tag"]],
+  "9ec433045537acfc": "Kontrollera igen",
+  "5f486733d777212a": "GitHub godtog inte begäran.",
+  "86514f7d294c43d9": "Det gick inte att starta publiceringen",
+  "ad57edb592d1e590": "Det gick inte att kontrollera versionerna",
+  "5363935dbd85dada": "P3 Code finns inte bland dina projekt",
+  "642742482afd93fb": "Lägg till din utcheckning av repot som projekt och försök igen.",
+  "d870012e96aa8c62": [
+    "Slå ihop T3 Code ",
+    ["tag"],
+    " med den här forken. Skapa ett worktree från `origin/p3` och kör sedan `git fetch upstream refs/tags/",
+    ["tag"],
+    ":refs/tags/",
+    ["tag"],
+    "` och `git merge --no-ff ",
+    ["tag"],
+    "`. Läs `p3/KEEP.md` innan du löser någon konflikt, så att inga av forkens anpassningar går förlorade. Kör `node p3/verify.mjs --full` när du är klar och visa mig en sammanfattning av de lösta konflikterna. Pusha inte förrän jag har granskat."
+  ]
+}

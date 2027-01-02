@@ -1,0 +1,64 @@
+{
+  "f56d64ec3c3c7d37": "Compilando o P3 Code…",
+  "aa87a01461fbb003": [
+    "Conflito ao mesclar o T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "61995ed97d1654fd": [
+    "O T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " não passou nas verificações"
+  ],
+  "27a93d3b9f5608ce": "Sua versão fica como está até isso ser resolvido.",
+  "a21af79905fd3afa": "Resolver em um chat",
+  "f5f27d925af48956": [
+    "T3 Code ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " disponível"
+  ],
+  "6715f9cadda0d995": "Sincronizar e lançar",
+  "c3b483da3d1794db": "Ver no GitHub",
+  "98221e86b713e652": "Verificando…",
+  "b35ee547f8610aaa": "O GitHub está compilando uma nova versão. O app a oferece quando ficar pronta.",
+  "6d35c8849b8245b0": "A última execução no GitHub falhou.",
+  "c88b451ba3af77f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit ainda não está em uma versão."],
+        "many": [["count"], " commits ainda não estão em uma versão."],
+        "other": [["count"], " commits ainda não estão em uma versão."]
+      }
+    ]
+  ],
+  "0508d49eb1afdaca": "Todos os commits estão na versão mais recente.",
+  "8880909fa8fea0b0": "Versões do P3 Code",
+  "c5453c3451672a33": ["Publicar ", ["tag"]],
+  "9ec433045537acfc": "Verificar de novo",
+  "5f486733d777212a": "O GitHub não aceitou o pedido.",
+  "86514f7d294c43d9": "Não foi possível iniciar o lançamento",
+  "ad57edb592d1e590": "Não foi possível verificar as versões",
+  "5363935dbd85dada": "O P3 Code não está entre os seus projetos",
+  "642742482afd93fb": "Adicione seu checkout do repositório como projeto e tente de novo.",
+  "d870012e96aa8c62": [
+    "Mescle o T3 Code ",
+    ["tag"],
+    " neste fork. Crie um worktree a partir de `origin/p3` e rode `git fetch upstream refs/tags/",
+    ["tag"],
+    ":refs/tags/",
+    ["tag"],
+    "` e `git merge --no-ff ",
+    ["tag"],
+    "`. Leia `p3/KEEP.md` antes de resolver qualquer conflito, para que nenhuma customização deste fork se perca. Ao finalizar, rode `node p3/verify.mjs --full` e apresente um resumo dos conflitos resolvidos. Não dê push antes da minha revisão."
+  ]
+}

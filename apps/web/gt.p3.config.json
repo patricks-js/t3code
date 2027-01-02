@@ -1,0 +1,10 @@
+{
+  "defaultLocale": "en",
+  "locales": ["de", "es", "fr", "ja", "ko", "pl", "pt-BR", "ru", "sv", "zh"],
+  "src": ["src/p3/**/*.{ts,tsx}", "!**/*.test.{ts,tsx}"],
+  "files": {
+    "gt": {
+      "output": "src/p3/i18n/translations/[locale].json"
+    }
+  }
+}
