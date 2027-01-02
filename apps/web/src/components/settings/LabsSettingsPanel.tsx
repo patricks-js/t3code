@@ -11,6 +11,7 @@ import {
 } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 
+import { P3HideEmptyProjectsRow } from "../../p3/sidebar/P3SidebarControls";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isElectron } from "~/env";
 import {
@@ -115,6 +116,7 @@ function BoringSidebarRow() {
     >
       {settings.boringSidebarEnabled ? (
         <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
+          <P3HideEmptyProjectsRow />
           <BoringSidebarMultilineRow />
         </div>
       ) : null}

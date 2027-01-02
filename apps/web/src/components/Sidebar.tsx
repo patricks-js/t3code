@@ -313,6 +313,9 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+import { inboxSectionTitle, shouldKeepEmptyProjectFolder } from "../p3/sidebar/inbox.logic";
+import { P3SidebarSectionHeader, P3SidebarViewToggle } from "../p3/sidebar/P3SidebarControls";
+import { useHideEmptyProjects, useP3SidebarInbox } from "../p3/sidebar/useP3Sidebar";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -613,8 +616,15 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
+  const p3Inbox = useP3SidebarInbox({
+    pinnedThreads,
+    activeThreads: partition.activeThreads,
+    routeThreadKey: routeRowThreadKey,
+    enabled: folderGroups === null,
+    keyOf: threadShellKey,
+  });
+  const activeThreads = p3Inbox.activeThreads;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -696,6 +706,8 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads,
+    p3Inbox,
     workingShelfEnabled,
     threads,
     searchableThreads:
@@ -1102,6 +1114,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const [hideEmptyProjects] = useHideEmptyProjects();
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
@@ -1479,6 +1492,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
+    p3Inbox,
     workingThreads,
     snoozedThreads,
     settledThreads,
@@ -1529,7 +1543,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      shouldKeepEmptyProjectFolder({
+        hideEmptyProjects,
+        hasScopedProjects: scopedProjectGroups.length > 0,
+        archived: group.archived,
+      }),
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -2633,6 +2651,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
+    `${p3Inbox.collapsedSections}`,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
@@ -3847,6 +3866,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
+            {projects.length > 0 && !isSearchingThreads ? <P3SidebarViewToggle /> : null}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
@@ -4205,10 +4225,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onFileDropDraft={handleFileDrop}
                       />,
                     ];
+                    let currentInboxSection: string | undefined;
                     for (const item of sidebarListItems) {
+                      if (
+                        item.kind !== "marker" &&
+                        item.section === "active" &&
+                        p3Inbox.sections !== null
+                      ) {
+                        const leadThread =
+                          item.kind === "group"
+                            ? groupOutlines.get(item.key)?.members[0]
+                            : threadByKey.get(item.key);
+                        const sectionId = leadThread
+                          ? p3Inbox.sectionByKey.get(threadShellKey(leadThread))
+                          : undefined;
+                        if (sectionId && sectionId !== currentInboxSection) {
+                          currentInboxSection = sectionId;
+                          const sectionEntry = p3Inbox.sections.find((s) => s.id === sectionId);
+                          if (sectionEntry) {
+                            items.push(
+                              <P3SidebarSectionHeader
+                                key={`p3-section-${sectionId}`}
+                                id={sectionId}
+                                title={inboxSectionTitle(sectionEntry.id, messages)}
+                                count={sectionEntry.threads.length}
+                                collapsed={p3Inbox.collapsedSections.includes(sectionId)}
+                                onToggle={() => p3Inbox.toggleSection(sectionId)}
+                              />,
+                            );
+                          }
+                        }
+                      }
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
                         if (!outline) continue;
+                        if (
+                          outline.members.every((member) =>
+                            p3Inbox.collapsedKeys.has(threadShellKey(member)),
+                          )
+                        )
+                          continue;
                         const pinTargets = groupPinTargets(outline);
                         items.push(
                           <SidebarThreadGroup
@@ -4293,7 +4349,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       if (item.kind === "thread") {
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
-                        if (!item.hidden)
+                        if (!item.hidden && !p3Inbox.collapsedKeys.has(item.key))
                           items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                         continue;
                       }
@@ -4355,6 +4411,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       }
                       switch (item.marker) {
                         case "pinned-header":
+                          if (pinnedThreads.length > 0)
+                            items.push(
+                              <P3SidebarSectionHeader
+                                key="p3-section-pinned"
+                                id="pinned"
+                                title={gt({ context: "sidebar section" })`Pinned`}
+                                count={pinnedThreads.length}
+                                collapsed={p3Inbox.collapsedSections.includes("pinned")}
+                                onToggle={() => p3Inbox.toggleSection("pinned")}
+                              />,
+                            );
                           items.push(
                             <SidebarDragBoundary
                               key="pinned-header"
